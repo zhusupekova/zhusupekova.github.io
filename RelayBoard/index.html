@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RelayBoard — Real-time совместная канбан-доска</title>
+    <meta
+      name="description"
+      content="Real-time совместная канбан-доска с живыми курсорами, присутствием участников, комментариями и чатом комнаты на WebSockets."
+    />
+    <meta property="og:title" content="RelayBoard — Real-time совместная канбан-доска" />
+    <meta
+      property="og:description"
+      content="Real-time совместная канбан-доска с живыми курсорами, присутствием участников, комментариями и чатом комнаты на WebSockets."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/RelayBoard/assets/index-CL2OP7Gd.js"></script>
+    <link rel="stylesheet" crossorigin href="/RelayBoard/assets/index-zGYQh9IT.css">
+  </head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900/60 dark:selection:text-blue-100">
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('rb_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <div id="root"></div>
+  </body>
+</html>
