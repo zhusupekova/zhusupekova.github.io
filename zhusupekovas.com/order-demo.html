@@ -1,0 +1,67 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sezim Studio · Демо</title>
+<style>*{box-sizing:border-box}body{background:#daf4ed;color:#103733;margin:0;font:17px/1.45 system-ui}main{width:min(520px,94vw);margin:6vh auto}header{font-size:14px}h1{letter-spacing:-.05em;font-size:clamp(24px,7vw,36px);margin:8px 0}form{padding:24px;background:white;border-radius:22px;box-shadow:0 14px 45px #06595315;margin:24px 0}p{white-space:pre-wrap;overflow-wrap:anywhere}input,button{width:100%;border-radius:12px;font:inherit;padding:12px;margin:4px 0;border:1px solid #becfcb}button{cursor:pointer;color:white;background:#07595c;border:none}button:hover{background:#113e43}button.alt{color:#07595c;background:#edf6f4}small{color:#34655e}progress{width:100%;accent-color:#07595c}</style>
+<main><header>SEZIM ZHUSUPEKOVA　 /　 ДЕМО</header><h1>Sezim Studio</h1><small>Попробуйте заполнить заявку на вымышленных данных. Ничего не отправляется в Telegram.</small>
+<form><progress max="6" value="0"></progress><p aria-live="polite"></p><div></div></form></main><script>
+const randomUUID=()=>crypto.randomUUID();
+const sessions=new Map();
+const steps=[
+ ['type','Что вы хотите заказать?', ['Сайт','Telegram-бот','Мини-приложение','Другое']],
+ ['message','Что должен уметь проект?\nНапример, показывать каталог и принимать заказы.',[],1500],
+ ['time','Когда хотите запустить проект?',['За месяц','Срок гибкий','Обсудим'],100],
+ ['budget','Какой бюджет вы планируете?\nУкажите сумму и валюту или выберите «Обсудим».',['Обсудим'],100],
+ ['name','Как к вам обращаться?',[],70],
+ ['contact','Оставьте @username в Telegram, email или телефон.',[],120]
+];
+async function handle(m,deliver){
+ if(m.chat?.type!=='private'||!m.from||m.from.is_bot)return;
+ const id=m.chat.id,t=m.text?.trim()||'',now=Date.now();
+ for(const [k,v] of sessions)if(now-v.at>1800000)sessions.delete(k);
+ let s=sessions.get(id);
+ const home=['Оставить заявку'];
+ if(t==='/cancel'||t==='Отменить'){sessions.delete(id);return ['Черновик удалён.',home]}
+ const welcome='✦  Sezim Studio\n\nЗдравствуйте! Я Сезим. Создаю сайты, Telegram-ботов и мини-приложения.\n\nРасскажите о своей идее. Я получу заявку после вашего подтверждения и свяжусь с вами.';
+ const help='Как оформить заявку\n\nВыберите услугу, опишите задачу и укажите сроки и бюджет. Затем оставьте имя и контакт. Перед отправкой ответы можно изменить.\n\nНе присылайте пароли и данные карт. Черновик удалится через 30 минут без активности.\n\n/order — начать или продолжить\n/cancel — удалить черновик';
+ if(!s&&t!=='Оставить заявку'&&t!=='/order')return [t==='/help'?help:welcome,home];
+ const resume=t.startsWith('/start')||t==='/help'||t==='/order'||t==='Оставить заявку';
+ if(!s){s={i:0,at:now,data:{ref:randomUUID().slice(0,8)}};sessions.set(id,s)}
+ else if(resume){ /* Keep the current answer. */ }
+ else if(t==='Назад'){s.i=Math.max(0,s.i-1)}
+ else if(s.i===steps.length){
+  if(t==='Отправить'){
+   try{await deliver(s.data)}catch{return ['Доставка не подтверждена. Проверьте связь и повторите отправку. Номер заявки сохранится.', ['Отправить','Назад','Отменить']]}
+   sessions.delete(id);return ['✓  Заявка отправлена\n\nСпасибо! Сезим свяжется с вами по указанному контакту.\n\nНомер заявки · '+s.data.ref,home]
+  }
+  if(t==='Исправить')s.i=0;
+ }else{
+  const [key,,choices,max]=steps[s.i];
+  if(!t||t.startsWith('/')||(!max&&!choices.includes(t))||t.length>max||key==='contact'&&!/^(@[a-zA-Z][a-zA-Z0-9_]{4,31}|[^\s@]+@[^\s@]+\.[^\s@]+|\+?\d{7,15})$/.test(t.replace(/[ ()-]/g,key==='contact'&&/^\+?\d/.test(t)&&!t.includes('@')?'':'$&')))
+   return ['Проверьте ответ. '+steps[s.i][1]+(max?' До '+max+' символов.':''),[...choices,...(s.i?['Назад']:[]),'Отменить']];
+  s.data[key]=t.replace(/[\r\n]+/g,' ');s.i++;
+ }
+ s.at=now;
+ if(s.i===steps.length){
+  const d=s.data;
+  return [[t==='/help'?help+'\n':'✦  Sezim Studio','Проверьте заявку · '+d.ref,'',d.type,d.message,'','Срок  ·  '+d.time,'Бюджет  ·  '+d.budget,'','Имя  ·  '+d.name,'Контакт  ·  '+d.contact].join('\n'),['Отправить','Исправить','Назад','Отменить']]
+ }
+ const [,question,choices]=steps[s.i];
+ const title=['Услуга','Задача','Сроки','Бюджет','Имя','Контакты'][s.i];
+ return [(t==='/help'?help+'\n\n':'')+title+'  ·  '+(s.i+1)+' из 6\n'+'●'.repeat(s.i+1)+'○'.repeat(5-s.i)+'\n\n'+question,[...choices,...(s.i?['Назад']:[]),'Отменить']]
+}
+
+const form=document.querySelector('form'),box=form.querySelector('div');
+form.onsubmit=e=>{e.preventDefault();const input=box.querySelector('input');if(input?.value.trim())step(input.value)};
+async function step(text){
+let done=false;
+const [message,keys]=await handle({chat:{type:'private',id:1},from:{},text},()=>{done=true});
+const i=sessions.get(1)?.i;
+form.querySelector('progress').value=done?6:i||0;
+form.querySelector('p').textContent=done?'Готово! В рабочем боте Сезим получила бы эту заявку. В демоверсии данные удалены.':message;
+box.replaceChildren();
+function button(label,action,alt=false){
+const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;b.className=alt?'alt':'';box.append(b)}
+if(i>0&&i<6){
+const input=document.createElement('input');input.placeholder=['','Например, каталог товаров','Например, к сентябрю','Например, 50 000 сом','Например, Алия','demo@example.org'][i];input.setAttribute('aria-label',steps[i][1]);input.maxLength=steps[i][3];box.append(input);button('Далее',()=>form.requestSubmit());}
+for(const k of keys)button(k==='Отправить'?'Завершить демо':k,()=>step(k),['Назад','Отменить','Исправить'].includes(k))
+}
+step('/start')
+</script></html>
